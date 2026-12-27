@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background-color: #0b1120;
+  color: #f8fafc;
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes dmg-float {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.8);
+  }
+  20% {
+    transform: translate(-50%, -18px) scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -74px) scale(0.92);
+  }
+}
+
+.animate-dmg-float {
+  animation: dmg-float 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes muzzle-pop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.65) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.45) rotate(22deg);
+  }
+}
+
+.animate-muzzle-pop {
+  animation: muzzle-pop 0.09s ease-out forwards;
+}
+
+@keyframes hitmarker-snap {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+
+.animate-hitmarker {
+  animation: hitmarker-snap 0.22s ease-out forwards;
+}
+
+@keyframes shell-eject {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(90px, -110px) rotate(360deg);
+  }
+}
+
+.animate-shell-eject {
+  animation: shell-eject 0.48s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes damage-vignette {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-damage-vignette {
+  animation: damage-vignette 0.42s ease-out forwards;
+}
+
+@keyframes scan-pulse {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+.animate-scan-line {
+  animation: scan-pulse 1.8s linear infinite;
+}
+
+/* Safe area helpers for mobile notch / home indicator */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}

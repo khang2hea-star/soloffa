@@ -1,0 +1,6 @@
+{
+  "name": "Quang Chiến AR",
+  "description": "Game bắn súng AR ngoài đời bằng camera điện thoại, chơi cùng bạn bè qua mã phòng thời gian thực.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
