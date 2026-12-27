@@ -1,0 +1,216 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 80 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 5 && code.matches('^[A-Z0-9]{5}$');
+    }
+
+    function isValidLoadout(loadout) {
+      return loadout is map
+        && loadout.keys().hasAll(['weaponId', 'optic', 'grip', 'mag', 'finish'])
+        && loadout.keys().hasOnly(['weaponId', 'optic', 'grip', 'mag', 'finish'])
+        && loadout.weaponId in ['rattler', 'gepard', 'squall', 'osprey']
+        && loadout.optic in ['iron', 'holo', 'scope2x']
+        && loadout.grip in ['standard', 'vertical']
+        && loadout.mag in ['standard', 'extended']
+        && loadout.finish in ['graphite', 'sand', 'cobalt'];
+    }
+
+    function isValidRoom(data, roomCode) {
+      return data.keys().hasAll([
+          'code', 'hostId', 'status', 'mode', 'durationSec',
+          'matchStartedAt', 'endsAt', 'winnerIds', 'winnerTeam',
+          'endReason', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'hostId', 'status', 'mode', 'durationSec',
+          'matchStartedAt', 'endsAt', 'winnerIds', 'winnerTeam',
+          'endReason', 'createdAt', 'updatedAt'
+        ])
+        && data.code == roomCode
+        && isValidId(data.hostId)
+        && data.status in ['lobby', 'countdown', 'playing', 'finished']
+        && data.mode in ['ffa', 'team2v2']
+        && data.durationSec in [90, 120, 180, 300]
+        && data.matchStartedAt is int && data.matchStartedAt >= 0
+        && data.endsAt is int && data.endsAt >= 0
+        && data.winnerIds is list && data.winnerIds.size() <= 8
+        && (data.winnerIds.size() == 0 || (data.winnerIds[0] is string && data.winnerIds[0].size() <= 80))
+        && data.winnerTeam in ['alpha', 'bravo', 'none']
+        && data.endReason in ['none', 'last_standing', 'time_up']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayer(data, playerId) {
+      return data.keys().hasAll([
+          'id', 'name', 'ready', 'isHost', 'colorTag', 'team',
+          'loadout', 'hp', 'maxHp', 'alive', 'kills', 'deaths',
+          'damageDealt', 'shotsFired', 'shotsHit', 'ammo',
+          'maxAmmo', 'magazines', 'reloading', 'joinedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'ready', 'isHost', 'colorTag', 'team',
+          'loadout', 'hp', 'maxHp', 'alive', 'kills', 'deaths',
+          'damageDealt', 'shotsFired', 'shotsHit', 'ammo',
+          'maxAmmo', 'magazines', 'reloading', 'joinedAt', 'updatedAt'
+        ])
+        && data.id == playerId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 18
+        && data.ready is bool
+        && data.isHost is bool
+        && data.colorTag in ['red', 'blue', 'green', 'amber']
+        && data.team in ['alpha', 'bravo', 'none']
+        && isValidLoadout(data.loadout)
+        && data.hp is int && data.hp >= 0 && data.hp <= 500
+        && data.maxHp == 500
+        && data.alive is bool
+        && data.kills is int && data.kills >= 0 && data.kills <= 500
+        && data.deaths is int && data.deaths >= 0 && data.deaths <= 500
+        && data.damageDealt is int && data.damageDealt >= 0 && data.damageDealt <= 100000
+        && data.shotsFired is int && data.shotsFired >= 0 && data.shotsFired <= 10000
+        && data.shotsHit is int && data.shotsHit >= 0 && data.shotsHit <= 10000
+        && data.ammo is int && data.ammo >= 0 && data.ammo <= 50
+        && data.maxAmmo is int && data.maxAmmo >= 1 && data.maxAmmo <= 50
+        && data.magazines is int && data.magazines >= 0 && data.magazines <= 10
+        && data.reloading is bool
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDamageEvent(data, eventId) {
+      return data.keys().hasAll([
+          'eventId', 'attackerId', 'attackerName', 'victimId', 'victimName',
+          'damage', 'isHeadshot', 'victimHp', 'victimAlive', 'weaponId',
+          'timestampMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'attackerId', 'attackerName', 'victimId', 'victimName',
+          'damage', 'isHeadshot', 'victimHp', 'victimAlive', 'weaponId',
+          'timestampMs', 'createdAt'
+        ])
+        && data.eventId == eventId
+        && isValidId(data.attackerId)
+        && isValidId(data.victimId)
+        && data.attackerId != data.victimId
+        && data.attackerName is string && data.attackerName.size() >= 1 && data.attackerName.size() <= 18
+        && data.victimName is string && data.victimName.size() >= 1 && data.victimName.size() <= 18
+        && data.damage is int && data.damage >= 1 && data.damage <= 250
+        && data.isHeadshot is bool
+        && data.victimHp is int && data.victimHp >= 0 && data.victimHp <= 500
+        && data.victimAlive is bool
+        && data.weaponId in ['rattler', 'gepard', 'squall', 'osprey']
+        && data.timestampMs is int && data.timestampMs >= 0
+        && data.createdAt is timestamp;
+    }
+
+    // Health check sentinel doc
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Rooms: no open listing so players can only access by knowing exact 5-char Room ID
+    match /rooms/{roomCode} {
+      allow get: if isValidRoomCode(roomCode);
+      allow list: if false;
+
+      allow create: if isValidRoomCode(roomCode)
+        && isValidRoom(incoming(), roomCode)
+        && incoming().status == 'lobby'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidRoomCode(roomCode)
+        && isValidRoom(incoming(), roomCode)
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update lobby settings (mode / duration)
+          (existing().status == 'lobby'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['mode', 'durationSec', 'updatedAt']))
+          // Action: Start match
+          || (existing().status == 'lobby'
+            && incoming().status == 'playing'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'matchStartedAt', 'endsAt', 'winnerIds', 'winnerTeam', 'endReason', 'updatedAt']))
+          // Action: Finish match
+          || (existing().status == 'playing'
+            && incoming().status == 'finished'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'winnerIds', 'winnerTeam', 'endReason', 'updatedAt']))
+          // Action: Rematch reset back to lobby
+          || (existing().status == 'finished'
+            && incoming().status == 'lobby'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'matchStartedAt', 'endsAt', 'winnerIds', 'winnerTeam', 'endReason', 'updatedAt']))
+          // Action: Transfer host when previous host leaves
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['hostId', 'updatedAt']))
+        );
+
+      allow delete: if isValidRoomCode(roomCode);
+
+      match /players/{playerId} {
+        allow get: if isValidRoomCode(roomCode) && isValidId(playerId)
+          && exists(/databases/$(database)/documents/rooms/$(roomCode));
+        allow list: if isValidRoomCode(roomCode)
+          && exists(/databases/$(database)/documents/rooms/$(roomCode));
+
+        allow create: if isValidRoomCode(roomCode) && isValidId(playerId)
+          && isValidPlayer(incoming(), playerId)
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomCode));
+
+        allow update: if isValidRoomCode(roomCode) && isValidId(playerId)
+          && isValidPlayer(incoming(), playerId)
+          && incoming().id == existing().id
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomCode))
+          && (
+            // Action: Lobby profile / gear / ready / team / host update
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'colorTag', 'loadout', 'ready', 'team', 'isHost', 'ammo', 'maxAmmo', 'magazines', 'updatedAt'])
+            // Action: Combat shot / reload / ammo pickup
+            || incoming().diff(existing()).affectedKeys().hasOnly(['ammo', 'magazines', 'reloading', 'shotsFired', 'shotsHit', 'damageDealt', 'kills', 'updatedAt'])
+            // Action: Combat damage taken or health regen
+            || incoming().diff(existing()).affectedKeys().hasOnly(['hp', 'alive', 'deaths', 'updatedAt'])
+            // Action: Full match reset / rematch
+            || incoming().diff(existing()).affectedKeys().hasOnly(['hp', 'maxHp', 'alive', 'kills', 'deaths', 'damageDealt', 'shotsFired', 'shotsHit', 'ammo', 'maxAmmo', 'magazines', 'reloading', 'ready', 'updatedAt'])
+          );
+
+        allow delete: if isValidRoomCode(roomCode) && isValidId(playerId)
+          && exists(/databases/$(database)/documents/rooms/$(roomCode));
+      }
+
+      match /damageEvents/{eventId} {
+        allow get: if isValidRoomCode(roomCode) && isValidId(eventId)
+          && exists(/databases/$(database)/documents/rooms/$(roomCode));
+        allow list: if isValidRoomCode(roomCode)
+          && exists(/databases/$(database)/documents/rooms/$(roomCode));
+
+        allow create: if isValidRoomCode(roomCode) && isValidId(eventId)
+          && isValidDamageEvent(incoming(), eventId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomCode));
+
+        // Append-only combat log
+        allow update, delete: if false;
+      }
+    }
+  }
+}

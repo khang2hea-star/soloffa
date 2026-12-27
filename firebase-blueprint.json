@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Room",
+      "description": "A real-time AR multiplayer match room identified by a 5-character Room ID.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[A-Z0-9]{5}$",
+          "description": "Unique 5-character uppercase room code."
+        },
+        "hostId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Client player ID of the room host."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["lobby", "countdown", "playing", "finished"],
+          "description": "Lifecycle phase of the match."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["ffa", "team2v2"],
+          "description": "Game mode: free-for-all or 2v2 teams."
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Match duration in seconds (90, 120, 180, or 300)."
+        },
+        "matchStartedAt": {
+          "type": "integer",
+          "description": "Epoch ms when the countdown/match began."
+        },
+        "endsAt": {
+          "type": "integer",
+          "description": "Epoch ms when active match play ends."
+        },
+        "winnerIds": {
+          "type": "array",
+          "description": "Bounded list of winning player IDs (max 8)."
+        },
+        "winnerTeam": {
+          "type": "string",
+          "enum": ["alpha", "bravo", "none"],
+          "description": "Winning team in 2v2 mode."
+        },
+        "endReason": {
+          "type": "string",
+          "enum": ["none", "last_standing", "time_up"],
+          "description": "Reason the match ended."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "code",
+        "hostId",
+        "status",
+        "mode",
+        "durationSec",
+        "matchStartedAt",
+        "endsAt",
+        "winnerIds",
+        "winnerTeam",
+        "endReason",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Individual player combat and lobby state inside a room subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "ready": { "type": "boolean" },
+        "isHost": { "type": "boolean" },
+        "colorTag": {
+          "type": "string",
+          "enum": ["red", "blue", "green", "amber"]
+        },
+        "team": {
+          "type": "string",
+          "enum": ["alpha", "bravo", "none"]
+        },
+        "loadout": {
+          "type": "object",
+          "description": "Equipped weapon and gunsmith attachments."
+        },
+        "hp": { "type": "integer" },
+        "maxHp": { "type": "integer" },
+        "alive": { "type": "boolean" },
+        "kills": { "type": "integer" },
+        "deaths": { "type": "integer" },
+        "damageDealt": { "type": "integer" },
+        "shotsFired": { "type": "integer" },
+        "shotsHit": { "type": "integer" },
+        "ammo": { "type": "integer" },
+        "maxAmmo": { "type": "integer" },
+        "magazines": { "type": "integer" },
+        "reloading": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "ready",
+        "isHost",
+        "colorTag",
+        "team",
+        "loadout",
+        "hp",
+        "maxHp",
+        "alive",
+        "kills",
+        "deaths",
+        "damageDealt",
+        "shotsFired",
+        "shotsHit",
+        "ammo",
+        "maxAmmo",
+        "magazines",
+        "reloading",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "DamageEvent": {
+      "title": "DamageEvent",
+      "description": "Append-only combat damage and elimination record for real-time hitmarkers and kill feed.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attackerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attackerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "victimId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "victimName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "damage": { "type": "integer" },
+        "isHeadshot": { "type": "boolean" },
+        "victimHp": { "type": "integer" },
+        "victimAlive": { "type": "boolean" },
+        "weaponId": {
+          "type": "string",
+          "enum": ["rattler", "gepard", "squall", "osprey"]
+        },
+        "timestampMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "eventId",
+        "attackerId",
+        "attackerName",
+        "victimId",
+        "victimName",
+        "damage",
+        "isHeadshot",
+        "victimHp",
+        "victimAlive",
+        "weaponId",
+        "timestampMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Active multiplayer match room document keyed by 5-char Room ID."
+    },
+    "/rooms/{roomCode}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Players joined inside a specific room."
+    },
+    "/rooms/{roomCode}/damageEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/DamageEvent" },
+      "description": "Append-only hit and kill events inside a specific room."
+    }
+  }
+}
